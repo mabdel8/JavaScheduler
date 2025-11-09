@@ -3,10 +3,19 @@ import java.sql.Timestamp;
 public class Task implements Comparable<Task>{
     private int id;
     private String name;
-    private State state;
+    private volatile State state;
     private int priority;
-    private Timestamp timeCreated;
+    private long timeCreated;
     private Runnable action;
+    private TaskType taskType;
+    private long scheduledExecutionTime;
+    private long intervalMillis;
+
+    enum TaskType {
+        ONE_TIME,
+        RECURRING,
+        CRON
+    }
 
     enum State {
         NEW,
@@ -16,17 +25,48 @@ public class Task implements Comparable<Task>{
         FAILED
     }
 
-    public Task(int id, String name, int priority, Runnable action){
+    // For one-time tasks
+    public Task(int id, String name, int priority, Runnable action,
+                long scheduledExecutionTime) {
+        this(id, name, priority, action, TaskType.ONE_TIME, scheduledExecutionTime);
+    }
+
+    // For recurring tasks
+    public Task(int id, String name, int priority, Runnable action,
+                long scheduledExecutionTime, long intervalMillis) {
+        this(id, name, priority, action, TaskType.RECURRING, scheduledExecutionTime);
+        this.intervalMillis = intervalMillis;
+    }
+
+    private Task(int id, String name, int priority, Runnable action, TaskType taskType, long scheduledExecutionTime){
         this.id = id;
         this.name = name;
         this.state = State.NEW;
         this.priority = priority;
         this.action = action;
-        this.timeCreated = new Timestamp(System.currentTimeMillis());
+        this.timeCreated = System.currentTimeMillis();
+        this.taskType = taskType;
+        this.scheduledExecutionTime = scheduledExecutionTime;
     }
 
     public int getPriority() {
         return priority;
+    }
+
+    public long getScheduledExecutionTime() {
+        return scheduledExecutionTime;
+    }
+
+    public TaskType getTaskType() {
+        return taskType;
+    }
+
+    public void setTaskType(TaskType taskType) {
+        this.taskType = taskType;
+    }
+
+    public void setScheduledExecutionTime(long scheduledExecutionTime) {
+        this.scheduledExecutionTime = scheduledExecutionTime;
     }
 
     public void setPriority(int priority) {
@@ -57,11 +97,11 @@ public class Task implements Comparable<Task>{
         this.name = name;
     }
 
-    public Timestamp getTimeCreated() {
+    public long getTimeCreated() {
         return timeCreated;
     }
 
-    public void setTimeCreated(Timestamp timeCreated) {
+    public void setTimeCreated(long timeCreated) {
         this.timeCreated = timeCreated;
     }
 
@@ -73,23 +113,28 @@ public class Task implements Comparable<Task>{
         this.action = action;
     }
 
-    public void run() {
-        this.state = State.RUNNING;
-        try {
-            action.run();
-            this.state = State.COMPLETED;
-        } catch(Exception e) {
-            this.state = State.FAILED;
-        }
+    public long getIntervalMillis() {
+        return intervalMillis;
     }
+
+    public void setIntervalMillis(long intervalMillis) {
+        this.intervalMillis = intervalMillis;
+    }
+
 
     @Override
     public int compareTo(Task other){
-        int cmp = Integer.compare(other.priority, this.priority);
-        if (cmp == 0){
-            return this.timeCreated.compareTo(other.timeCreated);
+        int timeComparison = Long.compare(this.scheduledExecutionTime, other.scheduledExecutionTime);
+        if (timeComparison != 0){
+            return timeComparison;
         }
-        return cmp;
+
+        int priorityComparison = Integer.compare(other.priority,this.priority);
+        if (priorityComparison != 0){
+            return priorityComparison;
+        }
+
+        return Long.compare(this.timeCreated, other.timeCreated);
     }
 
 }

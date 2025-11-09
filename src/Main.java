@@ -1,13 +1,24 @@
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-void main() {
-    //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-    // to see how IntelliJ IDEA suggests fixing it.
-    IO.println(String.format("Hello and welcome!"));
+void main() throws InterruptedException {
+    Scheduler scheduler = new Scheduler();
+    scheduler.start();
 
-    for (int i = 1; i <= 5; i++) {
-        //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-        // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-        IO.println("i = " + i);
-    }
+    long now = System.currentTimeMillis();
+
+    // One-time task in 2 seconds
+    Task task1 = new Task(1, "One-time", 5,
+            () -> System.out.println("One-time executed at " + (System.currentTimeMillis() - now) + "ms"),
+            now + 2000);
+
+    // Recurring task starting in 1 second, every 2 seconds
+    Task task2 = new Task(2, "Recurring", 5,
+            () -> System.out.println("Recurring executed at " + (System.currentTimeMillis() - now) + "ms"),
+            now + 1000, 2000);
+
+    scheduler.addTask(task1);
+    scheduler.addTask(task2);
+
+    Thread.sleep(10000);
+    scheduler.stop();
 }
